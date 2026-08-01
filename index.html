@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>North Beach Repair Estimator</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div>
+      <p class="eyebrow">NORTH BEACH REPAIR</p>
+      <h1>Drywall Installation Estimator</h1>
+      <p class="subhead">Prototype pricing engine — internal use only</p>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel">
+      <h2>1. Job Inputs</h2>
+
+      <div class="grid two">
+        <label>
+          Drywall sheets installed
+          <input id="sheetCount" type="number" min="0" step="0.25" value="2" />
+          <small>Use sheet equivalents for partial sheets.</small>
+        </label>
+
+        <label>
+          Sheet material cost
+          <div class="money-input"><span>$</span><input id="sheetCost" type="number" min="0" step="0.01" value="18" /></div>
+        </label>
+
+        <label>
+          Installation surface
+          <select id="surfaceType">
+            <option value="wall" selected>Wall</option>
+            <option value="ceiling">Ceiling</option>
+          </select>
+        </label>
+
+        <label>
+          Access / complexity
+          <select id="difficulty">
+            <option value="standard" selected>Standard</option>
+            <option value="moderate">Moderate</option>
+            <option value="difficult">Difficult</option>
+          </select>
+        </label>
+
+        <label>
+          Finish level
+          <select id="finishLevel">
+            <option value="hang">Hang only</option>
+            <option value="level3">Level 3 — ready for texture</option>
+            <option value="level4" selected>Level 4 — ready for paint</option>
+          </select>
+        </label>
+
+        <label>
+          Existing drywall removal
+          <select id="demoIncluded">
+            <option value="no" selected>No</option>
+            <option value="yes">Yes</option>
+          </select>
+        </label>
+
+        <label>
+          Prime repaired area
+          <select id="primeIncluded">
+            <option value="no" selected>No</option>
+            <option value="yes">Yes</option>
+          </select>
+        </label>
+
+        <label>
+          Number of visits
+          <input id="visitCount" type="number" min="1" step="1" value="2" />
+          <small>Finishing may require return visits.</small>
+        </label>
+      </div>
+
+      <label>
+        Job notes
+        <textarea id="jobNotes" rows="4" placeholder="Example: Install new drywall on one framed wall. Normal access. No insulation or electrical work."></textarea>
+      </label>
+    </section>
+
+    <section class="panel">
+      <h2>2. Business Assumptions</h2>
+      <p class="muted">These values drive the estimate and can be changed while testing.</p>
+
+      <div class="grid two">
+        <label>
+          Labor selling rate
+          <div class="money-input"><span>$</span><input id="laborRate" type="number" min="0" step="1" value="90" /></div>
+          <small>Revenue charged per estimated labor hour.</small>
+        </label>
+
+        <label>
+          Minimum service charge
+          <div class="money-input"><span>$</span><input id="minimumCharge" type="number" min="0" step="1" value="125" /></div>
+        </label>
+
+        <label>
+          Minimum included labor
+          <div class="unit-input"><input id="includedHours" type="number" min="0" step="0.25" value="1" /><span>hr</span></div>
+        </label>
+
+        <label>
+          Material markup
+          <div class="unit-input"><input id="materialMarkup" type="number" min="0" step="1" value="25" /><span>%</span></div>
+        </label>
+
+        <label>
+          Base setup / cleanup time
+          <div class="unit-input"><input id="baseTime" type="number" min="0" step="0.25" value="0.75" /><span>hr</span></div>
+        </label>
+
+        <label>
+          Admin time per job
+          <div class="unit-input"><input id="adminTime" type="number" min="0" step="0.25" value="0.25" /><span>hr</span></div>
+        </label>
+
+        <label>
+          Travel time per visit
+          <div class="unit-input"><input id="travelTime" type="number" min="0" step="0.25" value="0.5" /><span>hr</span></div>
+        </label>
+
+        <label>
+          Consumables allowance
+          <div class="money-input"><span>$</span><input id="consumables" type="number" min="0" step="1" value="25" /></div>
+        </label>
+
+        <label>
+          Contingency
+          <div class="unit-input"><input id="contingency" type="number" min="0" step="1" value="10" /><span>%</span></div>
+        </label>
+
+        <label>
+          Quote rounding
+          <select id="rounding">
+            <option value="1">Nearest $1</option>
+            <option value="5">Nearest $5</option>
+            <option value="10" selected>Nearest $10</option>
+            <option value="25">Nearest $25</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section class="panel results">
+      <div class="results-heading">
+        <div>
+          <h2>3. Estimate Result</h2>
+          <p class="muted">Pricing is calculated from time, materials, complexity, and minimum-charge rules.</p>
+        </div>
+        <button id="recalculateBtn" class="primary">Recalculate</button>
+      </div>
+
+      <div class="summary-cards">
+        <article>
+          <span>Recommended quote</span>
+          <strong id="recommendedQuote">$0</strong>
+        </article>
+        <article>
+          <span>Estimated total time</span>
+          <strong id="totalHours">0 hr</strong>
+        </article>
+        <article>
+          <span>Effective revenue/hour</span>
+          <strong id="effectiveRate">$0/hr</strong>
+        </article>
+        <article>
+          <span>Material selling price</span>
+          <strong id="materialSell">$0</strong>
+        </article>
+      </div>
+
+      <h3>Internal Calculation</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Component</th><th>Calculation</th><th>Amount</th></tr>
+          </thead>
+          <tbody id="calculationRows"></tbody>
+          <tfoot>
+            <tr><th colspan="2">Calculated subtotal</th><th id="subtotal">$0</th></tr>
+            <tr><th colspan="2">Rounded recommended quote</th><th id="roundedTotal">$0</th></tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <div id="warnings" class="warnings"></div>
+    </section>
+
+    <section class="panel">
+      <div class="results-heading">
+        <div>
+          <h2>4. Jobber-Ready Output</h2>
+          <p class="muted">Customer-facing text excludes internal labor and margin assumptions.</p>
+        </div>
+        <button id="copyBtn" class="secondary">Copy for Jobber</button>
+      </div>
+
+      <div class="output-grid">
+        <label>
+          Quote title
+          <input id="quoteTitle" type="text" readonly />
+        </label>
+
+        <label>
+          Customer-facing scope
+          <textarea id="customerScope" rows="7" readonly></textarea>
+        </label>
+
+        <label>
+          Line items
+          <textarea id="lineItems" rows="7" readonly></textarea>
+        </label>
+
+        <label>
+          Assumptions and exclusions
+          <textarea id="exclusions" rows="8" readonly></textarea>
+        </label>
+
+        <label>
+          Internal notes
+          <textarea id="internalNotes" rows="9" readonly></textarea>
+        </label>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>5. Actual Job Feedback</h2>
+      <p class="muted">This section does not change the current quote. It shows the future learning loop.</p>
+      <div class="grid two">
+        <label>
+          Actual total hours
+          <input id="actualHours" type="number" min="0" step="0.25" placeholder="Enter after job" />
+        </label>
+        <label>
+          Actual materials cost
+          <div class="money-input"><span>$</span><input id="actualMaterials" type="number" min="0" step="0.01" placeholder="0.00" /></div>
+        </label>
+      </div>
+      <button id="compareBtn" class="secondary">Compare Estimate to Actual</button>
+      <div id="actualComparison" class="comparison"></div>
+    </section>
+  </main>
+
+  <footer>
+    Prototype only. Review every quote before sending.
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
